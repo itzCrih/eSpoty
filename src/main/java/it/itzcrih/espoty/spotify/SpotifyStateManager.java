@@ -2,7 +2,7 @@ package it.itzcrih.espoty.spotify;
 
 import it.itzcrih.espoty.ESpotyMod;
 import it.itzcrih.espoty.config.ModConfig;
-import it.itzcrih.espoty.gui.texture.AlbumArtManager;
+import it.itzcrih.espoty.ui.art.AlbumArt;
 import it.itzcrih.espoty.lyrics.LyricsManager;
 import it.itzcrih.espoty.spotify.models.PlaybackState;
 import it.itzcrih.espoty.spotify.models.QueueItem;
@@ -87,7 +87,7 @@ public class SpotifyStateManager {
 
                         LyricsManager.getInstance().updateForTrack(state);
                         if (!state.getAlbumArtUrl().isEmpty()) {
-                            AlbumArtManager.getInstance().getAlbumTexture(state.getAlbumArtUrl());
+                            AlbumArt.prefetch(state.getAlbumArtUrl());
                         }
 
                         notifyTrackChange(state);
@@ -154,7 +154,7 @@ public class SpotifyStateManager {
             this.lastTrackChangeTime = System.currentTimeMillis();
             if (artUrl != null && !artUrl.isEmpty()) {
                 this.currentArtworkUrl = artUrl;
-                AlbumArtManager.getInstance().getAlbumTexture(artUrl);
+                AlbumArt.prefetch(artUrl);
             } else {
                 this.currentArtworkUrl = "";
 
@@ -162,14 +162,14 @@ public class SpotifyStateManager {
                     synchronized (SpotifyStateManager.this) {
                         if (foundArt != null && !foundArt.isEmpty()) {
                             this.currentArtworkUrl = foundArt;
-                            AlbumArtManager.getInstance().getAlbumTexture(foundArt);
+                            AlbumArt.prefetch(foundArt);
                         }
                     }
                 });
             }
         } else if ((this.currentArtworkUrl.isEmpty() || !this.currentArtworkUrl.equals(artUrl)) && artUrl != null && !artUrl.isEmpty()) {
             this.currentArtworkUrl = artUrl;
-            AlbumArtManager.getInstance().getAlbumTexture(artUrl);
+            AlbumArt.prefetch(artUrl);
         }
 
         this.stateFetchTimestamp = System.currentTimeMillis();
@@ -251,7 +251,7 @@ public class SpotifyStateManager {
 
     public void forceRefreshState() {
         windowsBridge.sendCommand("refresh");
-        AlbumArtManager.getInstance().clearCache();
+        it.itzcrih.espoty.platform.Mc.runOnMain(AlbumArt::clear);
         if (auth.isAuthenticated()) {
             CompletableFuture.runAsync(this::pollWebApi);
         }
@@ -261,8 +261,29 @@ public class SpotifyStateManager {
         this.currentState = null;
         this.lastTrackKey = "";
         this.currentArtworkUrl = "";
-        AlbumArtManager.getInstance().clearCache();
+        it.itzcrih.espoty.platform.Mc.runOnMain(AlbumArt::clear);
         windowsBridge.restart();
+    }
+
+    private static String str(JsonObject o, String... keys) {
+        for (String k : keys) {
+            if (o.has(k) && o.get(k).isJsonPrimitive()) {
+                String v = o.get(k).getAsString();
+                if (v.startsWith("spotify:image:")) v = "https://i.scdn.co/image/" + v.substring("spotify:image:".length());
+                if (v.startsWith("http")) return v;
+            }
+        }
+        return "";
+    }
+
+    private static long num(JsonObject o, String... keys) {
+        for (String k : keys) {
+            try {
+                if (o.has(k) && o.get(k).isJsonPrimitive()) return o.get(k).getAsLong();
+            } catch (Exception ignored) {
+            }
+        }
+        return 0;
     }
 
     public synchronized void updateQueueFromJson(JsonObject data) {
@@ -274,7 +295,7 @@ public class SpotifyStateManager {
                 String uri = cp.has("uri") ? cp.get("uri").getAsString() : "";
                 String name = cp.has("name") ? cp.get("name").getAsString() : "";
                 String artist = cp.has("artist") ? cp.get("artist").getAsString() : "";
-                curItem = new QueueItem(uri, name, artist, "", "", 0);
+                curItem = new QueueItem(uri, name, artist, "", str(cp, "image", "image_url", "cover", "art"), num(cp, "duration_ms", "duration"));
             }
 
             List<QueueItem> nextList = new ArrayList<>();
@@ -286,7 +307,7 @@ public class SpotifyStateManager {
                         String uri = obj.has("uri") ? obj.get("uri").getAsString() : "";
                         String name = obj.has("name") ? obj.get("name").getAsString() : "";
                         String artist = obj.has("artist") ? obj.get("artist").getAsString() : "";
-                        nextList.add(new QueueItem(uri, name, artist, "", "", 0));
+                        nextList.add(new QueueItem(uri, name, artist, "", str(obj, "image", "image_url", "cover", "art"), num(obj, "duration_ms", "duration")));
                     }
                 }
             }

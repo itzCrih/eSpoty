@@ -162,7 +162,6 @@ public class LyricsManager {
     }
 
     private void fetchLyricsAsync(PlaybackState state, String key) {
-        if (isFetching) return;
         isFetching = true;
 
         CompletableFuture.runAsync(() -> {

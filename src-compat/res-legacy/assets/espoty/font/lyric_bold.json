@@ -1,0 +1,19 @@
+{
+  "providers": [
+    {
+      "type": "ttf",
+      "file": "espoty:dmsans_bold.ttf",
+      "shift": [
+        0.0,
+        0.5
+      ],
+      "size": 9.0,
+      "oversample": 14.0
+    },
+    {
+      "type": "legacy_unicode",
+      "sizes": "minecraft:font/glyph_sizes.bin",
+      "template": "minecraft:font/unicode_page_%s.png"
+    }
+  ]
+}

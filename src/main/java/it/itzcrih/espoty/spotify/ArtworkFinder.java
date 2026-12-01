@@ -93,4 +93,42 @@ public class ArtworkFinder {
             return "";
         });
     }
+
+    private final Map<String, String> trackArt = new ConcurrentHashMap<>();
+
+    /**
+     * Non-blocking cover lookup for a queue entry: returns the url once known, null while it is being
+     * looked up (the lookup starts on the first call). Uses Spotify's public oEmbed for track uris,
+     * then falls back to a title/artist search.
+     */
+    public String peekTrackArt(String uri, String title, String artist) {
+        String key = (uri != null && !uri.isEmpty()) ? uri : (title + " - " + artist);
+        String v = trackArt.get(key);
+        if (v != null) return v.isEmpty() ? null : v;
+        if (trackArt.putIfAbsent(key + "#loading", "1") != null) return null;
+        CompletableFuture.supplyAsync(() -> oembed(uri)).thenCompose(u -> u != null && !u.isEmpty()
+                ? CompletableFuture.completedFuture(u)
+                : findArtworkUrl(title, artist)).whenComplete((u, err) -> trackArt.put(key, u == null ? "" : u));
+        return null;
+    }
+
+    private String oembed(String uri) {
+        if (uri == null || !uri.startsWith("spotify:track:")) return null;
+        try {
+            String page = "https://open.spotify.com/track/" + uri.substring("spotify:track:".length());
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create("https://open.spotify.com/oembed?url=" + URLEncoder.encode(page, StandardCharsets.UTF_8)))
+                    .header("User-Agent", "eSpoty Minecraft Mod")
+                    .timeout(Duration.ofSeconds(6))
+                    .GET().build();
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() == 200) {
+                JsonObject json = GSON.fromJson(response.body(), JsonObject.class);
+                if (json != null && json.has("thumbnail_url")) return json.get("thumbnail_url").getAsString();
+            }
+        } catch (Exception e) {
+            ESpotyMod.LOGGER.debug("oEmbed lookup failed for {}: {}", uri, e.getMessage());
+        }
+        return null;
+    }
 }

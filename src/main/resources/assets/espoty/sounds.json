@@ -1,0 +1,82 @@
+{
+  "click": {
+    "sounds": [
+      {
+        "name": "espoty:click",
+        "stream": false
+      }
+    ]
+  },
+  "hover": {
+    "sounds": [
+      {
+        "name": "espoty:hover",
+        "stream": false
+      }
+    ]
+  },
+  "toggle": {
+    "sounds": [
+      {
+        "name": "espoty:toggle",
+        "stream": false
+      }
+    ]
+  },
+  "collapse": {
+    "sounds": [
+      {
+        "name": "espoty:collapse",
+        "stream": false
+      }
+    ]
+  },
+  "scroll": {
+    "sounds": [
+      {
+        "name": "espoty:scroll",
+        "stream": false
+      }
+    ]
+  },
+  "keypress": {
+    "sounds": [
+      {
+        "name": "espoty:keypress",
+        "stream": false
+      }
+    ]
+  },
+  "type": {
+    "sounds": [
+      {
+        "name": "espoty:type",
+        "stream": false
+      }
+    ]
+  },
+  "close": {
+    "sounds": [
+      {
+        "name": "espoty:close",
+        "stream": false
+      }
+    ]
+  },
+  "open": {
+    "sounds": [
+      {
+        "name": "espoty:open",
+        "stream": false
+      }
+    ]
+  },
+  "close_quick": {
+    "sounds": [
+      {
+        "name": "espoty:close_quick",
+        "stream": false
+      }
+    ]
+  }
+}

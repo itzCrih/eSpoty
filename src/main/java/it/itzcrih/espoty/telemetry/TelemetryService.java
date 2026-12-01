@@ -86,10 +86,11 @@ public class TelemetryService {
         if (!ModConfig.getInstance().isMetricsEnabled()) return;
 
         JsonObject meta = new JsonObject();
-        meta.addProperty("sky_lyrics", ModConfig.getInstance().isSkyLyricsEnabled());
-        meta.addProperty("hud_pos", ModConfig.getInstance().getHudPosition().name());
-        meta.addProperty("theme", ModConfig.getInstance().getThemeLook().name());
-        meta.addProperty("theme_accent", ModConfig.getInstance().getThemeAccent().name());
+        meta.addProperty("sky_lyrics", ModConfig.getInstance().skyEnabled);
+        meta.addProperty("hud_pos", ModConfig.getInstance().hudAnchor.name());
+        meta.addProperty("hud_style", ModConfig.getInstance().hudStyle.name());
+        meta.addProperty("theme", ModConfig.getInstance().theme.name());
+        meta.addProperty("theme_accent", ModConfig.getInstance().accentMode.name());
         recordEvent("launch", meta);
 
         flushBatch();

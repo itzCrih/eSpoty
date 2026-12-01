@@ -1,8 +1,10 @@
 {
   "category.espoty": "eSpoty",
-  "key.espoty.open": "Open eSpoty Music Hub",
-  "key.espoty.play_pause": "Play / Pause Track",
-  "key.espoty.next": "Next Track",
-  "key.espoty.prev": "Previous Track",
-  "key.espoty.toggle_hud": "Toggle Music HUD"
+  "key.category.espoty": "eSpoty",
+  "key.category.espoty.main": "eSpoty",
+  "key.espoty.open": "Open eSpoty",
+  "key.espoty.play_pause": "Play / Pause",
+  "key.espoty.next": "Next track",
+  "key.espoty.prev": "Previous track",
+  "key.espoty.toggle_hud": "Show / hide the HUD"
 }

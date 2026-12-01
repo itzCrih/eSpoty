@@ -1,106 +1,105 @@
+import groovy.json.JsonSlurper
+
 plugins {
-	id 'fabric-loom' version "${loom_version}"
-	id 'maven-publish'
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}" apply false
+	id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
 }
 
-def mcVer = project.findProperty("minecraft_version") ?: "1.21.11"
-def is26 = mcVer.startsWith("26.")
-def is121 = mcVer.startsWith("1.21") && !mcVer.equals("1.21.11")
-def is120 = mcVer == "1.20" || (mcVer.startsWith("1.20.") && !mcVer.equals("1.20.5") && !mcVer.equals("1.20.6"))
-def is120Modern = mcVer.equals("1.20.5") || mcVer.equals("1.20.6")
-def is1194 = mcVer.startsWith("1.19")
+// ---------------------------------------------------------------- target version
+// Every Minecraft version is built on its own: ./gradlew build -Pmc=1.20.1
+// (tools/build_all.py builds all of them and collects the jars in dist/).
+def mcVer = project.property('mc').toString()
+def table = new JsonSlurper().parse(file('versions.json'))
+def target = table[mcVer]
+if (target == null) {
+	throw new GradleException("Unsupported Minecraft version '${mcVer}'. Supported: ${table.keySet()}")
+}
+def family = target.family as String
+def javaVer = target.java as int
+def unobfuscated = mcVer.startsWith('26.')
 
-def family = project.findProperty("mc_family") ?: (
-	is1194 ? "mc1194" : (
-		(is120 || is120Modern) ? "mc120" : (
-			is121 ? "mc121" : "modern"
-		)
-	)
-)
+apply plugin: unobfuscated ? 'net.fabricmc.fabric-loom' : 'net.fabricmc.fabric-loom-remap'
+
+version = "${project.version}+mc${mcVer}"
+group = project.group
+base.archivesName = project.archives_base_name
+
+// each version gets its own build directory so switching versions never mixes outputs
+layout.buildDirectory = file("build/mc/${mcVer}")
 
 sourceSets {
 	main {
 		java {
-			srcDirs = ['src/main/java', "src-compat/${family}", 'src-stub']
+			srcDirs = ['src/main/java', "src-compat/${family}/java", 'src-stub']
+		}
+		resources {
+			srcDirs = ['src/main/resources']
+			if (target.res) {
+				srcDir "src-compat/res-${target.res}"
+			}
 		}
 	}
 }
 
 repositories {
 	mavenCentral()
-	maven {
-		name = "Modrinth"
-		url = "https://api.modrinth.com/maven"
-	}
-	maven {
-		name = "TerraformersMC"
-		url = "https://maven.terraformersmc.com/releases/"
-	}
-}
-
-base {
-	archivesName = project.findProperty("archives_name") ?: "espoty"
 }
 
 dependencies {
-	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	mappings loom.officialMojangMappings()
-	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	minecraft "com.mojang:minecraft:${mcVer}"
+	if (unobfuscated) {
+		implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+		implementation "net.fabricmc.fabric-api:fabric-api:${target.fabric_api}"
+	} else {
+		mappings loom.officialMojangMappings()
+		modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+		modImplementation "net.fabricmc.fabric-api:fabric-api:${target.fabric_api}"
+	}
+}
 
-	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-	if (family == "modern") {
-		modCompileOnly "maven.modrinth:modmenu:17.0.1"
+loom {
+	runs {
+		client {
+			// one game folder per version, so worlds and options never cross versions
+			runDir "run/${mcVer}"
+			// -Pworld=<folder> jumps straight into that singleplayer world (1.20+)
+			if (project.hasProperty('world')) {
+				programArgs '--quickPlaySingleplayer', project.property('world')
+			}
+			// shows a fake track + lyrics when Spotify is not running (handy for screenshots/tests)
+			if (project.hasProperty('demo')) {
+				vmArg '-Despoty.demo=true'
+			}
+		}
 	}
 }
 
 processResources {
-	def version = project.version
-	inputs.property "version", version
-
-	def mcDep = project.findProperty("mc_dep") ?: (
-		is1194 ? "1.19.4" : (
-			is120 ? mcVer : (
-				is120Modern ? mcVer : (
-					is121 ? mcVer : (
-						is26 ? mcVer : "1.21.11"
-					)
-				)
-			)
-		)
-	)
-	inputs.property "mc_dep", mcDep
-
-	def isJava17 = is1194 || is120
-	def javaDep = project.findProperty("java_dep") ?: (is26 ? ">=25" : (isJava17 ? ">=17" : ">=21"))
-	inputs.property "java_dep", javaDep
-
-	def loaderDep = project.findProperty("loader_dep") ?: (is26 || mcVer == "1.21.11" ? ">=0.16.0" : ">=0.15.0")
-	inputs.property "loader_dep", loaderDep
-
-	filesMatching("fabric.mod.json") {
-		expand "version": version, "mc_dep": mcDep, "java_dep": javaDep, "loader_dep": loaderDep
+	// overlay resources (legacy fonts) replace the default ones
+	duplicatesStrategy = DuplicatesStrategy.INCLUDE
+	def props = [version: project.version, mc_dep: mcVer, java_dep: ">=${javaVer}"]
+	inputs.properties props
+	filesMatching('fabric.mod.json') {
+		expand props
 	}
-}
-
-def isJava17 = is1194 || is120
-def javaRelease = is26 ? 25 : (isJava17 ? 17 : 21)
-def jv = is26 ? JavaVersion.VERSION_25 : (isJava17 ? JavaVersion.VERSION_17 : JavaVersion.VERSION_21)
-
-tasks.withType(JavaCompile).configureEach {
-	it.options.release = javaRelease
 }
 
 java {
-	if (project.hasProperty("with_sources")) {
-		withSourcesJar()
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(javaVer < 21 ? 21 : javaVer)
 	}
-	sourceCompatibility = jv
-	targetCompatibility = jv
+	sourceCompatibility = JavaVersion.toVersion(javaVer)
+	targetCompatibility = JavaVersion.toVersion(javaVer)
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = javaVer
+	it.options.encoding = 'UTF-8'
 }
 
 jar {
 	exclude 'com/terraformersmc/**'
-	from("LICENSE") {
-		rename { "${it}_${base.archivesName.get()}"}
+	from('LICENSE') {
+		rename { "${it}_${base.archivesName.get()}" }
 	}
 }

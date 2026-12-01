@@ -6,8 +6,6 @@ import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import net.minecraft.client.Minecraft;
-import net.minecraft.network.chat.Component;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -17,7 +15,7 @@ import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
 
 public class UpdateChecker {
-    private static final String CURRENT_VERSION = "2.3.3";
+    private static final String CURRENT_VERSION = "3.1.0";
     private static final String REPO_OWNER = "itzCrih";
     private static final String REPO_NAME = "eSpoty";
     private static final String API_URL = "https://api.github.com/repos/" + REPO_OWNER + "/" + REPO_NAME + "/releases/latest";
@@ -142,14 +140,12 @@ public class UpdateChecker {
                 });
     }
 
-    public void checkAndNotifyInChat(Minecraft client) {
-        if (!ModConfig.getInstance().isCheckForUpdates()) return;
-        if (!updateAvailable || notifiedInChat || client.player == null) return;
-
+    /** Returns the chat notice for a new release once (null otherwise). */
+    public String pollChatNotice(boolean inGame) {
+        if (!ModConfig.getInstance().isCheckForUpdates()) return null;
+        if (!updateAvailable || notifiedInChat || !inGame) return null;
         notifiedInChat = true;
-
-        String msg = "§6[eSpoty] §eA new update is available: §a" + latestVersion + " §7(Current: v" + CURRENT_VERSION + ")! §b" + releaseUrl;
-        client.player.displayClientMessage(Component.literal(msg), false);
+        return "§6[eSpoty] §eA new update is available: §a" + latestVersion + " §7(current: v" + CURRENT_VERSION + ") §b" + releaseUrl;
     }
 
     public static void openWebpage(String url) {

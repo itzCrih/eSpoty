@@ -3,7 +3,7 @@
 	"id": "espoty",
 	"version": "${version}",
 	"name": "eSpoty",
-	"description": "Full Spotify integration in Minecraft: live playback, player controls, queue, lyrics, and modern Gold & Yellow HUD.",
+	"description": "Spotify in Minecraft: a polished now-playing HUD, a full player hub, synced lyrics and floating 3D sky lyrics.",
 	"authors": [
 		"itzCrih"
 	],
@@ -17,14 +17,14 @@
 	"environment": "client",
 	"entrypoints": {
 		"client": [
-			"it.itzcrih.espoty.client.ESpotyModClient"
+			"it.itzcrih.espoty.platform.ClientEntry"
 		],
 		"modmenu": [
 			"it.itzcrih.espoty.compat.modmenu.ESpotyModMenuCompat"
 		]
 	},
 	"depends": {
-		"fabricloader": "${loader_dep}",
+		"fabricloader": ">=0.14.21",
 		"minecraft": "${mc_dep}",
 		"java": "${java_dep}",
 		"fabric-api": "*"

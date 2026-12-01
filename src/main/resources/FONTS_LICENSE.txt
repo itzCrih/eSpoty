@@ -1,0 +1,4 @@
+DM Sans (dmsans_*.ttf) - Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)
+Unbounded (unbounded.ttf) - Copyright 2022 The Unbounded Project Authors (https://github.com/googlefonts/unbounded)
+
+Both fonts are licensed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org).
